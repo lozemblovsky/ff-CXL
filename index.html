@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cancellation Flow — User Prototype</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;background:#e8e5de;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+
+/* PICKER */
+.picker{display:flex;flex-direction:column;align-items:center;padding:0 20px;max-width:440px;width:100%;}
+.pick-eyebrow{font-size:11px;font-weight:600;color:#aaa;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;}
+.pick-title{font-size:22px;font-weight:700;color:#111;margin-bottom:6px;text-align:center;}
+.pick-sub{font-size:14px;color:#888;margin-bottom:28px;text-align:center;}
+.pick-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;}
+.pc{background:white;border:1.5px solid #e0dcd5;border-radius:16px;padding:18px 16px;cursor:pointer;transition:all .15s;text-align:left;}
+.pc:hover{border-color:#999;box-shadow:0 4px 16px rgba(0,0,0,.1);transform:translateY(-2px);}
+.pc .em{font-size:28px;display:block;margin-bottom:10px;}
+.pc .pct{font-size:13px;font-weight:600;color:#111;display:block;margin-bottom:3px;}
+.pc .pcs{font-size:11px;color:#aaa;line-height:1.4;}
+
+/* PHONE SHELL */
+.shell{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;width:100%;}
+.phone{width:320px;height:640px;background:#111;border-radius:48px;padding:12px;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 32px 80px rgba(0,0,0,.4);position:relative;flex-shrink:0;}
+.notch{width:78px;height:18px;background:#111;border-radius:0 0 12px 12px;position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:10;}
+.screen{width:100%;height:100%;background:white;border-radius:36px;display:flex;flex-direction:column;overflow:hidden;}
+
+/* TOPBAR inside screen */
+.topbar{height:48px;display:flex;align-items:center;padding:0 14px;flex-shrink:0;border-bottom:1px solid #f2f0eb;}
+.tb-back{width:30px;height:30px;background:#f2f0eb;border-radius:50%;border:none;font-size:17px;color:#333;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.tb-back:active{opacity:.6;}
+.tb-title{flex:1;text-align:center;font-size:12px;color:#bbb;font-weight:500;}
+.tb-sp{width:30px;flex-shrink:0;}
+
+/* SCROLL AREA */
+.body{flex:1;overflow-y:auto;scrollbar-width:none;padding:16px 16px 16px;}
+.body::-webkit-scrollbar{display:none;}
+
+/* SURVEY */
+.s-head{text-align:center;padding-bottom:14px;}
+.s-emoji{font-size:36px;display:block;margin-bottom:10px;}
+.s-title{font-size:17px;font-weight:700;color:#111;line-height:1.3;}
+.opt{display:flex;align-items:center;gap:10px;padding:12px 13px;background:#f7f6f3;border-radius:12px;margin-bottom:7px;cursor:pointer;border:2px solid transparent;transition:all .12s;}
+.opt:hover{background:#f0ede8;}
+.opt.on{background:#eaf5ee;border-color:#2d6a4f;}
+.opt .oe{font-size:17px;flex-shrink:0;}
+.opt .ot{font-size:13px;color:#222;}
+
+/* OFFER */
+.offer{display:flex;flex-direction:column;align-items:center;text-align:center;}
+.o-em{font-size:58px;margin-bottom:14px;line-height:1;}
+.o-title{font-size:18px;font-weight:700;color:#111;line-height:1.3;margin-bottom:9px;}
+.o-hi{color:#2d6a4f;}
+.o-body{font-size:13px;color:#888;line-height:1.6;margin-bottom:16px;}
+.o-pills{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin-bottom:16px;}
+.pill{background:#eaf5ee;color:#2d6a4f;font-size:11px;font-weight:500;padding:4px 11px;border-radius:20px;}
+
+/* DONE */
+.done{display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center;flex:1;padding:12px 0;}
+.d-em{font-size:64px;margin-bottom:16px;line-height:1;}
+.d-title{font-size:18px;font-weight:700;color:#111;line-height:1.3;margin-bottom:9px;}
+.d-body{font-size:13px;color:#888;line-height:1.6;margin-bottom:12px;}
+.d-badge{background:#eaf5ee;color:#2d6a4f;font-size:12px;font-weight:600;padding:8px 16px;border-radius:10px;margin-bottom:20px;}
+
+/* BUTTONS */
+.btn{display:block;width:100%;padding:14px;border:none;border-radius:13px;font-size:14px;font-weight:600;cursor:pointer;text-align:center;transition:all .12s;margin-bottom:8px;}
+.btn:last-child{margin-bottom:0;}
+.btn:active{transform:scale(.98);}
+.btn.green{background:#2d6a4f;color:white;}
+.btn.green:hover{background:#317856;}
+.btn.ghost{background:#f0ede8;color:#555;}
+.btn.ghost:hover{background:#e5e2dc;}
+.btn.dark{background:#111;color:white;}
+.btn.dark:hover{background:#222;}
+.btn.grey{background:#555;color:white;}
+.btn.grey:hover{background:#444;}
+.btn.dis{background:#e0dcd5;color:#bbb;cursor:default;}
+
+.btns{margin-top:8px;}
+
+/* APP SCREEN */
+.app-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;flex:1;padding:20px;}
+.app-icon{width:64px;height:64px;background:#2d6a4f;border-radius:16px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;font-size:32px;}
+.app-title{font-size:17px;font-weight:700;color:#111;margin-bottom:6px;}
+.app-sub{font-size:13px;color:#aaa;margin-bottom:24px;}
+.app-mock{width:100%;background:#f7f6f3;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:7px;}
+.app-row{height:10px;background:#e5e2dc;border-radius:6px;}
+.app-row.w8{width:80%;}
+.app-row.w6{width:60%;}
+.app-row.w4{width:40%;}
+
+/* BACK TO PICKER */
+.btp{font-size:12px;color:#aaa;cursor:pointer;padding:12px;display:flex;align-items:center;gap:6px;margin-top:6px;}
+.btp:hover{color:#666;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+let S = {view:'picker', flow:null, screen:null, opt:null};
+
+const FLOWS = {
+  paid:      {label:'Paid subscription',    emoji:'💳', sub:'Gift → Pause → Discount → Cancel'},
+  trial:     {label:'Trial subscription',   emoji:'⏳', sub:'Extend trial → Swap plan → Cancel'},
+  cancelled: {label:'Already cancelled',    emoji:'📅', sub:'Subscription pending cancellation'},
+  nosub:     {label:'No subscription',      emoji:'🔍', sub:'No active subscription linked'},
+};
+
+function go(scr){S.screen=scr; S.opt=null; render();}
+function startFlow(f){S.flow=f; S.view='flow'; S.screen=FLOWS[f].start||'survey'; S.opt=null; render();}
+function pickOpt(n){S.opt=n; render();}
+function backPicker(){S.view='picker'; S.flow=null; S.screen=null; S.opt=null; render();}
+
+// prev screen map for back button
+const PREV = {
+  'survey':null,'survey-trial':null,
+  'gift':'survey','pause':'gift','discount':'pause',
+  'extend':'survey-trial','swap':'extend',
+};
+// starting screen per flow
+FLOWS.paid.start      = 'survey';
+FLOWS.trial.start     = 'survey-trial';
+FLOWS.cancelled.start = 'already-cancelled';
+FLOWS.nosub.start     = 'no-subscription';
+
+function render(){
+  document.getElementById('app').innerHTML = S.view==='picker' ? renderPicker() : renderFlow();
+}
+
+function renderPicker(){
+  return `<div class="picker">
+    <div class="pick-eyebrow">User Flow Prototype</div>
+    <div class="pick-title">Cancellation Flow</div>
+    <div class="pick-sub">Choose a scenario to preview</div>
+    <div class="pick-grid">
+      ${Object.entries(FLOWS).map(([k,f])=>`
+        <div class="pc" onclick="startFlow('${k}')">
+          <span class="em">${f.emoji}</span>
+          <span class="pct">${f.label}</span>
+          <span class="pcs">${f.sub}</span>
+        </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+function renderFlow(){
+  const f = FLOWS[S.flow];
+  const scr = S.screen;
+  const prev = PREV[scr];
+
+  const fns = {
+    'survey':           scrSurvey,
+    'survey-trial':     scrSurveyTrial,
+    'gift':             scrGift,
+    'gift-done':        scrGiftDone,
+    'pause':            scrPause,
+    'pause-done':       scrPauseDone,
+    'discount':         scrDiscount,
+    'discount-done':    scrDiscountDone,
+    'cancel-done':      scrCancelDone,
+    'extend':           scrExtend,
+    'extend-done':      scrExtendDone,
+    'swap':             scrSwap,
+    'swap-done':        scrSwapDone,
+    'trial-cancel':     scrTrialCancel,
+    'already-cancelled':scrAlreadyCancelled,
+    'no-subscription':  scrNoSub,
+    'app':              scrApp,
+  };
+
+  const doneScreens = ['gift-done','pause-done','discount-done','cancel-done','extend-done','swap-done','trial-cancel','app'];
+  const isScroll = !doneScreens.includes(scr) && !['already-cancelled','no-subscription'].includes(scr);
+
+  const content = (fns[scr]||scrFallback)();
+
+  return `<div class="shell">
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="screen">
+        <div class="topbar">
+          ${prev ? `<button class="tb-back" onclick="go('${prev}')">‹</button>` : `<div class="tb-sp"></div>`}
+          <div class="tb-title">${f.label}</div>
+          <div class="tb-sp"></div>
+        </div>
+        ${isScroll
+          ? `<div class="body">${content}</div>`
+          : `<div class="body" style="display:flex;flex-direction:column;">${content}</div>`
+        }
+      </div>
+    </div>
+    <div class="btp" onclick="backPicker()">← Change scenario</div>
+  </div>`;
+}
+
+/* ── SCREENS ── */
+
+function scrSurvey(){
+  const opts=[
+    {n:1,em:'💸',t:"It's too expensive"},
+    {n:2,em:'😴',t:"I'm not using it enough"},
+    {n:3,em:'☕',t:"I need a break"},
+    {n:4,em:'😕',t:"It didn't meet my expectations"},
+    {n:5,em:'🔄',t:"I found something better"},
+    {n:6,em:'💬',t:"Something else"},
+  ];
+  return `<div class="s-head"><span class="s-emoji">😢</span><div class="s-title">Before you go — what's making you leave?</div></div>
+    ${opts.map(o=>`<div class="opt ${S.opt===o.n?'on':''}" onclick="pickOpt(${o.n})"><span class="oe">${o.em}</span><span class="ot">${o.t}</span></div>`).join('')}
+    <div class="btns"><button class="btn ${S.opt?'green':'dis'}" onclick="${S.opt?`go('gift')`:''}">Continue</button></div>`;
+}
+
+function scrSurveyTrial(){
+  const opts=[
+    {n:1,em:'🤔',t:"I need more time to decide"},
+    {n:2,em:'😕',t:"It didn't meet my expectations"},
+    {n:3,em:'💸',t:"I don't want to pay after trial"},
+    {n:4,em:'🔄',t:"I found something better"},
+    {n:5,em:'💬',t:"Something else"},
+  ];
+  return `<div class="s-head"><span class="s-emoji">😢</span><div class="s-title">Before you go — what's making you leave?</div></div>
+    ${opts.map(o=>`<div class="opt ${S.opt===o.n?'on':''}" onclick="pickOpt(${o.n})"><span class="oe">${o.em}</span><span class="ot">${o.t}</span></div>`).join('')}
+    <div class="btns"><button class="btn ${S.opt?'green':'dis'}" onclick="${S.opt?`go('extend')`:''}">Continue</button></div>`;
+}
+
+function scrGift(){
+  return `<div class="offer">
+    <div class="o-em">🎁</div>
+    <div class="o-title">Stay on us —<br><span class="o-hi">3 months free</span></div>
+    <div class="o-body">We'll extend your access at no charge. Same plan, zero cost for 90 days.</div>
+    <div class="o-pills"><span class="pill">No payment required</span><span class="pill">Cancel anytime</span></div>
+  </div>
+  <div class="btns">
+    <button class="btn green" onclick="go('gift-done')">Claim my free period</button>
+    <button class="btn ghost" onclick="go('pause')">Cancel anyway</button>
+  </div>`;
+}
+
+function scrGiftDone(){
+  return `<div class="done">
+    <div class="d-em">🎉</div>
+    <div class="d-title">Your free period is active!</div>
+    <div class="d-body">You won't be charged for the next 3 months. We'll remind you before it ends.</div>
+    <div class="d-badge">Free until: July 6, 2026</div>
+    <button class="btn dark" onclick="go('app')">Back to app</button>
+  </div>`;
+}
+
+function scrPause(){
+  return `<div class="offer">
+    <div class="o-em">😴</div>
+    <div class="o-title">Take a break —<br><span class="o-hi">we'll hold your spot</span></div>
+    <div class="o-body">Billing stops immediately. Resume anytime and pick up exactly where you left off.</div>
+    <div class="o-pills"><span class="pill">Billing stops now</span><span class="pill">Resume anytime</span></div>
+  </div>
+  <div class="btns">
+    <button class="btn green" onclick="go('pause-done')">Pause my subscription</button>
+    <button class="btn ghost" onclick="go('discount')">Cancel anyway</button>
+  </div>`;
+}
+
+function scrPauseDone(){
+  return `<div class="done">
+    <div class="d-em">😴</div>
+    <div class="d-title">Your subscription is paused</div>
+    <div class="d-body">Billing stopped. Resume anytime from your account — your progress is saved.</div>
+    <button class="btn dark" onclick="go('app')">Back to app</button>
+  </div>`;
+}
+
+function scrDiscount(){
+  return `<div class="offer">
+    <div class="o-em">🤩</div>
+    <div class="o-title">Stay for <span class="o-hi">50% off</span> —<br>next 3 months</div>
+    <div class="o-body">Same plan, half the price for 3 billing cycles. Discount applies automatically.</div>
+    <div class="o-pills"><span class="pill">50% off × 3 months</span><span class="pill">No code needed</span></div>
+  </div>
+  <div class="btns">
+    <button class="btn green" onclick="go('discount-done')">Apply my discount</button>
+    <button class="btn ghost" onclick="go('cancel-done')">Cancel anyway</button>
+  </div>`;
+}
+
+function scrDiscountDone(){
+  return `<div class="done">
+    <div class="d-em">🎉</div>
+    <div class="d-title">50% discount applied!</div>
+    <div class="d-body">You'll pay less for the next 3 billing cycles. Same plan, lower price.</div>
+    <div class="d-badge">Discount active for 3 months</div>
+    <button class="btn dark" onclick="go('app')">Back to app</button>
+  </div>`;
+}
+
+function scrCancelDone(){
+  return `<div class="done">
+    <div class="d-em">😢</div>
+    <div class="d-title">Subscription cancelled</div>
+    <div class="d-body">You'll keep full access until your current period ends. No further charges.</div>
+    <div class="d-badge">Access until: April 30, 2026</div>
+    <button class="btn dark" onclick="go('app')">Back to app</button>
+  </div>`;
+}
+
+function scrExtend(){
+  return `<div class="offer">
+    <div class="o-em">⏳</div>
+    <div class="o-title">We'll add <span class="o-hi">7 more days</span><br>to your trial</div>
+    <div class="o-body">No charge. More time to explore and decide. Nothing else changes.</div>
+    <div class="o-pills"><span class="pill">+7 days</span><span class="pill">No charge</span></div>
+  </div>
+  <div class="btns">
+    <button class="btn green" onclick="go('extend-done')">Extend my trial</button>
+    <button class="btn ghost" onclick="go('swap')">Cancel anyway</button>
+  </div>`;
+}
+
+function scrExtendDone(){
+  return `<div class="done">
+    <div class="d-em">🎉</div>
+    <div class="d-title">Trial extended by 7 days!</div>
+    <div class="d-body">7 more days, no charge. We'll remind you before your trial ends.</div>
+    <div class="d-badge">Trial ends: April 13, 2026</div>
+    <button class="btn dark" onclick="go('app')">Back to app</button>
+  </div>`;
+}
+
+function scrSwap(){
+  return `<div class="offer">
+    <div class="o-em">🔄</div>
+    <div class="o-title">Switch to a lighter plan —<br><span class="o-hi">trial stays</span></div>
+    <div class="o-body">Move to our starter plan. Your trial continues until its original end date. No charge today.</div>
+    <div class="o-pills"><span class="pill">Trial continues</span><span class="pill">No charge today</span></div>
+  </div>
+  <div class="btns">
+    <button class="btn green" onclick="go('swap-done')">Switch my plan</button>
+    <button class="btn ghost" onclick="go('trial-cancel')">Cancel trial</button>
+  </div>`;
+}
+
+function scrSwapDone(){
+  return `<div class="done">
+    <div class="d-em">✅</div>
+    <div class="d-title">Plan switched — trial continues</div>
+    <div class="d-body">You're on the starter plan. Trial runs until its original end date.</div>
+    <div class="d-badge">Trial ends: April 6, 2026</div>
+    <button class="btn dark" onclick="go('app')">Back to app</button>
+  </div>`;
+}
+
+function scrTrialCancel(){
+  return `<div class="done">
+    <div class="d-em">😢</div>
+    <div class="d-title">Trial cancelled</div>
+    <div class="d-body">No charge. You can always come back and start fresh whenever you're ready.</div>
+    <button class="btn dark" onclick="go('app')">Back to app</button>
+  </div>`;
+}
+
+function scrAlreadyCancelled(){
+  return `<div class="done">
+    <div class="d-em">📅</div>
+    <div class="d-title">Subscription already scheduled to end</div>
+    <div class="d-body">You won't be charged again. Reactivate before your access expires to keep everything.</div>
+    <div class="d-badge">Access until: April 30, 2026</div>
+    <button class="btn green" onclick="go('app')">Reactivate my subscription</button>
+    <button class="btn ghost" onclick="go('app')" style="margin-top:8px;">Got it — close</button>
+  </div>`;
+}
+
+function scrNoSub(){
+  return `<div class="done">
+    <div class="d-em">🔍</div>
+    <div class="d-title">No active subscription found</div>
+    <div class="d-body">We couldn't find an active subscription linked to your account. Contact support if this seems incorrect.</div>
+    <button class="btn grey" onclick="go('app')">Contact support</button>
+  </div>`;
+}
+
+function scrApp(){
+  return `<div class="app-screen">
+    <div class="app-icon">🏃</div>
+    <div class="app-title">Back in the app</div>
+    <div class="app-sub">Deep link returned the user here</div>
+    <div class="app-mock">
+      <div class="app-row w8"></div>
+      <div class="app-row w6"></div>
+      <div class="app-row w4"></div>
+      <div class="app-row w8" style="margin-top:4px;"></div>
+      <div class="app-row w6"></div>
+    </div>
+  </div>
+  <div class="btns"><button class="btn ghost" onclick="backPicker()">← Choose another scenario</button></div>`;
+}
+
+function scrFallback(){
+  return `<div style="text-align:center;padding:40px 0;color:#aaa;font-size:13px;">${S.screen}</div>`;
+}
+
+render();
+</script>
+</body>
+</html>
